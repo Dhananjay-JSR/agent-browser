@@ -168,3 +168,33 @@ npx opensrc <owner>/<repo>      # GitHub repo (e.g., npx opensrc vercel/ai)
 ```
 
 <!-- opensrc:end -->
+
+## Fork Notes (Dhananjay-JSR/agent-browser)
+
+This fork tracks `vercel-labs/agent-browser` (remote `upstream`) and adds the features below. Keep them working when merging upstream.
+
+### `--show-cursor` (live agent pointer)
+
+Draws the agent's pointer and click ripples inside the page, so a person watching a headed session can see where the agent moves and clicks. It does not move the OS mouse.
+
+- Enable once with `AGENT_BROWSER_SHOW_CURSOR=1`, or pass `--show-cursor` on any command. `--show-cursor false` turns it off. The daemon keeps the setting for the session, across commands, tabs and navigations, so agents pay no extra tokens per command and output is unchanged.
+- Pointer motion defaults to `smooth` while it is on, unless `--input-mode` was set explicitly.
+- Chrome (CDP) only. It reuses the recording overlay in `cli/src/native/recording-cursor.js`, installed per CDP session in an isolated world.
+- Code: `set_show_cursor` and `ensure_live_cursor` in `cli/src/native/actions.rs`; flag and env parsing in `cli/src/flags.rs`; the CLI sends `showCursor` with each command from `attach_input_mode` in `cli/src/main.rs`.
+- Known gap: running `record start --cursor` while `--show-cursor` is on can share the overlay world in iframes, so stopping the recording may hide the live cursor in those iframes until the next navigation.
+
+Typical use:
+
+```bash
+export AGENT_BROWSER_SHOW_CURSOR=1
+agent-browser --headed open https://example.com
+```
+
+### Building and installing the fork
+
+```bash
+cd cli && cargo build --release
+# binary: cli/target/release/agent-browser
+```
+
+Push to this fork with the `Dhananjay-JSR` GitHub account; the default `gh` account on the work machine is the work account and gets a 403.

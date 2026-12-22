@@ -656,6 +656,7 @@ agent-browser --no-ca-cert            # Clear CA trust retained by the running s
 agent-browser --use-system-ca         # OS trust store for CLI requests (read, install, upgrade, doctor)
 agent-browser --hide-scrollbars false # Keep native scrollbars visible in headless Chromium screenshots
 agent-browser --smooth-scrolling true # Keep smooth scrolling so scroll and scrollintoview animate (default: false; applies in place on an attached browser)
+agent-browser --show-cursor          # Draw the agent's pointer and click ripples in the page so a person watching a headed session can follow it (default: off; persists for the session; defaults pointer motion to smooth unless --input-mode is set; Chrome only)
 agent-browser --engine <name> ...     # chrome (default), lightpanda, obscura, firefox
 agent-browser --auto-connect ...      # Connect to an already-running Chrome
 agent-browser --no-auto-connect ...   # Return an --auto-connect session to a local launch
@@ -767,6 +768,7 @@ AGENT_BROWSER_INIT_SCRIPTS="/a.js,/b.js"     # Comma-separated init script paths
 AGENT_BROWSER_ENABLE="react-devtools"        # Comma-separated built-in init script features
 AGENT_BROWSER_HIDE_SCROLLBARS="false"        # Keep native scrollbars visible in headless Chromium screenshots
 AGENT_BROWSER_SMOOTH_SCROLLING="1"           # Keep smooth scrolling so scroll and scrollintoview animate (default: off; applies in place on an attached browser)
+AGENT_BROWSER_SHOW_CURSOR="1"                # Draw the agent's pointer in the page on every command (default: off)
 AGENT_BROWSER_OBSERVE="1"                    # Attach a delta snapshot to the reply of a command that changes the page
 AGENT_BROWSER_WEBGPU="1"                     # Enable the WebGPU launch preset (see references/webgpu.md)
 AGENT_BROWSER_NO_XVFB="1"                    # Disable automatic Xvfb for headed mode on displayless Linux
