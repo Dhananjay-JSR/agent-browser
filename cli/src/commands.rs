@@ -5266,6 +5266,7 @@ mod tests {
             hide_scrollbars: true,
             webgpu: false,
             smooth_scrolling: false,
+            show_cursor: None,
             no_webmcp: false,
             no_xvfb: false,
             no_xvfb_set: false,

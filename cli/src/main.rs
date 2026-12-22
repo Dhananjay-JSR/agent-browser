@@ -104,6 +104,9 @@ fn attach_input_mode(cmd: &mut serde_json::Value, flags: &Flags) {
     if flags.cli_input_mode {
         cmd["defaultInputMode"] = json!(flags.input_mode);
     }
+    if let Some(show) = flags.show_cursor {
+        cmd["showCursor"] = json!(show);
+    }
 }
 
 fn attach_plugins_to_command(cmd: &mut serde_json::Value, plugins: &[plugins::PluginConfig]) {

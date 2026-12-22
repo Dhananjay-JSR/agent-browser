@@ -898,6 +898,11 @@ pub struct DaemonState {
     pub mouse_state: MouseState,
     /// Session-wide pointer behavior, configured by `--input-mode`.
     pub input_mode: String,
+    /// True once `--input-mode` set the session mode, so `--show-cursor` leaves it alone.
+    pub input_mode_explicit: bool,
+    /// Live pointer overlay in the page, configured by `--show-cursor`.
+    pub show_cursor: bool,
+    pub live_cursor_overlays: recording::SharedCursorOverlays,
     /// Tracks the currently open JavaScript dialog (alert/confirm/prompt), if any.
     pub pending_dialog: Option<PendingDialog>,
     /// A `page_wedged` report whose response may not have reached the client,
@@ -1408,6 +1413,9 @@ impl DaemonState {
             dialog_handler_task: None,
             mouse_state: MouseState::default(),
             input_mode: "instant".to_string(),
+            input_mode_explicit: false,
+            show_cursor: false,
+            live_cursor_overlays: Default::default(),
             pending_dialog: None,
             undelivered_wedge: None,
             pending_action_warning: None,
@@ -2461,6 +2469,45 @@ impl DaemonState {
         }
     }
 
+    async fn set_show_cursor(&mut self, show: bool) {
+        if show == self.show_cursor {
+            return;
+        }
+        self.show_cursor = show;
+        // Visible motion needs interpolated moves; an explicit --input-mode wins.
+        if !self.input_mode_explicit {
+            self.input_mode = if show { "smooth" } else { "instant" }.to_string();
+        }
+        if !show {
+            if let Some(browser) = self.browser.as_ref() {
+                recording::remove_cursor_overlays(&browser.client, &self.live_cursor_overlays)
+                    .await;
+            }
+        }
+    }
+
+    /// Keeps the cursor overlay on the active page and its iframes. Idempotent
+    /// per CDP session, so the per-command cost is a map lookup.
+    async fn ensure_live_cursor(&mut self) {
+        if !self.show_cursor {
+            return;
+        }
+        let Some(browser) = self.browser.as_ref() else {
+            return;
+        };
+        let Ok(active) = browser.active_session_id() else {
+            return;
+        };
+        let mut sessions: Vec<String> = self.active_iframe_sessions.iter().cloned().collect();
+        sessions.push(active.to_string());
+        let _ = recording::ensure_cursor_overlays(
+            &browser.client,
+            &self.live_cursor_overlays,
+            &sessions,
+        )
+        .await;
+    }
+
     async fn refresh_active_iframe_sessions(&mut self) {
         let Some(ref browser) = self.browser else {
             self.active_iframe_sessions.clear();
@@ -3058,6 +3105,7 @@ impl DaemonState {
                     self.record_runtime_console_or_exception(method, params);
                 }
             }
+            self.ensure_live_cursor().await;
             if self.recording_state.active && self.recording_state.cursor {
                 let capture = self
                     .recording_state
@@ -5298,7 +5346,12 @@ async fn execute_command_inner(
         // Only an explicit session setting persists. inputMode is an override
         // for this command, including --human and MCP's human argument.
         state.input_mode = mode.to_string();
+        state.input_mode_explicit = true;
     }
+    if let Some(show) = cmd.get("showCursor").and_then(Value::as_bool) {
+        state.set_show_cursor(show).await;
+    }
+    state.ensure_live_cursor().await;
 
     if cmd.get("tls").is_some() {
         match crate::tls::from_command(cmd) {

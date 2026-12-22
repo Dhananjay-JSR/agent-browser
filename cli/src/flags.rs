@@ -730,6 +730,8 @@ pub struct Flags {
     pub hide_scrollbars: bool,
     pub webgpu: bool,
     pub smooth_scrolling: bool,
+    /// Live in-page pointer for watching a headed session; None leaves the daemon as is.
+    pub show_cursor: Option<bool>,
     pub no_webmcp: bool,
     /// Env-only (AGENT_BROWSER_NO_XVFB): disable automatic Xvfb for headed
     /// launches on displayless Linux hosts.
@@ -1083,6 +1085,7 @@ pub fn try_parse_flags(args: &[String]) -> Result<Flags, String> {
         smooth_scrolling: env_var_bool("AGENT_BROWSER_SMOOTH_SCROLLING")
             .or(config.smooth_scrolling)
             .unwrap_or(false),
+        show_cursor: env_var_bool("AGENT_BROWSER_SHOW_CURSOR"),
         no_webmcp: env_var_is_truthy("AGENT_BROWSER_NO_WEBMCP")
             || config.no_webmcp.unwrap_or(false),
         no_xvfb: env_var_is_truthy("AGENT_BROWSER_NO_XVFB"),
@@ -1238,6 +1241,13 @@ pub fn try_parse_flags(args: &[String]) -> Result<Flags, String> {
                 let (val, consumed) = parse_bool_arg(args, i);
                 flags.webgpu = val;
                 flags.cli_webgpu = true;
+                if consumed {
+                    i += 1;
+                }
+            }
+            "--show-cursor" => {
+                let (val, consumed) = parse_bool_arg(args, i);
+                flags.show_cursor = Some(val);
                 if consumed {
                     i += 1;
                 }
@@ -1796,6 +1806,7 @@ pub(crate) const GLOBAL_BOOL_FLAGS: &[&str] = &[
     "--headed",
     "--webgpu",
     "--smooth-scrolling",
+    "--show-cursor",
     "--no-webmcp",
     "--debug",
     "--ignore-https-errors",
@@ -3204,6 +3215,28 @@ mod tests {
         let flags = parse_flags(&args("open example.com"));
         assert!(flags.webgpu);
         assert!(!flags.cli_webgpu);
+    }
+
+    #[test]
+    fn test_show_cursor_flag_and_env() {
+        let guard = EnvGuard::new(&["AGENT_BROWSER_SHOW_CURSOR"]);
+        guard.remove("AGENT_BROWSER_SHOW_CURSOR");
+        assert_eq!(parse_flags(&args("open example.com")).show_cursor, None);
+        let flags = parse_flags(&args("--show-cursor open example.com"));
+        assert_eq!(flags.show_cursor, Some(true));
+        assert_eq!(
+            clean_args(&args("--show-cursor open example.com")),
+            args("open example.com")
+        );
+        let flags = parse_flags(&args("--show-cursor false open example.com"));
+        assert_eq!(flags.show_cursor, Some(false));
+        guard.set("AGENT_BROWSER_SHOW_CURSOR", "1");
+        assert_eq!(
+            parse_flags(&args("open example.com")).show_cursor,
+            Some(true)
+        );
+        let flags = parse_flags(&args("--show-cursor false open example.com"));
+        assert_eq!(flags.show_cursor, Some(false));
     }
 
     #[test]

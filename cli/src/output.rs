@@ -6177,6 +6177,7 @@ Options:
   --input-mode <mode>        Session pointer movement: instant (default), smooth, human
   --smooth-scrolling <bool>  Keep smooth scrolling so scroll and scrollintoview animate (default: false; applies in place on an attached browser)
   --headed                   Show browser window (not headless) (or AGENT_BROWSER_HEADED env)
+  --show-cursor              Draw the agent's pointer in the page; implies smooth moves (or AGENT_BROWSER_SHOW_CURSOR env)
   --webgpu                   Enable WebGPU; uses SwiftShader software Vulkan on Linux, no GPU required (or AGENT_BROWSER_WEBGPU env)
   --no-webmcp                Disable default experimental WebMCP support for locally launched Chrome
                              (or AGENT_BROWSER_NO_WEBMCP env)
@@ -6319,6 +6320,7 @@ Environment:
   AGENT_BROWSER_INIT_SCRIPTS     Comma-separated paths to page init scripts
   AGENT_BROWSER_ENABLE           Comma-separated built-in init script features (e.g. react-devtools)
   AGENT_BROWSER_HEADED           Show browser window (not headless)
+  AGENT_BROWSER_SHOW_CURSOR      Draw the agent's pointer in the page
   AGENT_BROWSER_NO_XVFB          Disable automatic Xvfb for headed mode on displayless Linux hosts
   AGENT_BROWSER_NO_VERSION_CHECK Skip the outdated-Chrome CVE check (it fetches chromereleases.googleblog.com)
   AGENT_BROWSER_WEBGPU           Enable WebGPU (SwiftShader software Vulkan on Linux)
